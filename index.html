@@ -649,6 +649,15 @@ body{position:relative;z-index:0}
 .sos.big{background:var(--danger-t)}
 .sos.big .ic{color:var(--red)}
 .sos.big b{font-size:24px;color:var(--red)}
+.sos-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.sos-mini a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:16px;background:var(--bg);color:var(--ink);text-decoration:none;min-height:44px}
+.sos-mini b{font-size:20px;font-weight:900;color:var(--red)}
+.sos-mini small{font-size:13px;font-weight:700;color:var(--muted)}
+.pray{margin-top:14px}
+.q-toggle{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:10px;padding:0 14px;border:0;border-radius:16px;background:var(--pink-t);color:var(--ink);font:800 15px Tajawal,sans-serif;cursor:pointer}
+.q-toggle .ic{color:var(--pink)}
+.q-toggle[aria-expanded=true] .pl-chev{transform:rotate(45deg) translateY(-2px)}
+.pray .qibla-card{margin-top:10px}
 .sos-stays{display:flex;flex-wrap:wrap;gap:8px}
 .sos-stays .ibtn span{font:800 14px Tajawal,sans-serif}
 .bag-toggle{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:1.5px dashed var(--line);border-radius:24px;background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
@@ -1354,7 +1363,7 @@ function prayPill(){
   const c = hereCity() || plan.cities[0]; if (!c) return '';
   const p = prayGet(c.id, romeDay()); if (!p) { loadPrayer(c); return ''; }
   const nx = nextPrayer(p.t);
-  return `<button class="clk pray-pill" data-act="tab" data-v="tools" aria-label="الصلاة الجاية ${nx.ar} بعد ${leftText(nx.left)}"><span>🕌</span><b id="prayPill" data-k="${nx.k}">${nx.ar} <small class="num">${shortLeft(nx.left)}</small></b></button>`;
+  return `<button class="clk pray-pill" data-act="prayGo" aria-label="الصلاة الجاية ${nx.ar} بعد ${leftText(nx.left)}"><span>🕌</span><b id="prayPill" data-k="${nx.k}">${nx.ar} <small class="num">${shortLeft(nx.left)}</small></b></button>`;
 }
 function headBar(){
   return `<header class="head">
@@ -1522,36 +1531,32 @@ function qiblaBearing(lat, lon){
 let bagOpen = false;
 /* رفيقتك: what you reach for while travelling: prayer + qibla, emergency, halal food, and the packing list folded away */
 function viewTools(){
-  const items = bagItems(); const done = items.filter(i => i.done).length;
   const stays = plan.cities.filter(x => stayLink(x));
-  return `${prayerCard()}
-  ${qiblaCard()}
-  <section class="card">${H('heart', 'الطوارئ')}
+  return `<section class="card">${H('heart', 'الطوارئ')}
     <div class="sos-row">
-      <a class="sos big" href="tel:112">${ic('megaphone')}<span><b class="num">112</b><small>الطوارئ في روسيا</small></span></a>
+      <a class="sos big" href="tel:112">${ic('megaphone')}<span><b class="num">112</b><small>رقم الطوارئ الموحّد في روسيا</small></span></a>
       <a class="sos" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('سفارة المملكة العربية السعودية موسكو')}" target="_blank" rel="noopener">${ic('landmark')}<span><b>السفارة السعودية</b><small>موسكو، في الخرائط</small></span></a>
     </div>
     ${stays.length ? `<p class="set-label" style="margin:12px 0 6px">عناوين السكن</p><div class="sos-stays">${stays.map(x => `<a class="ibtn" style="--c:${cityColor(x)}" href="${esc(stayLink(x))}" target="_blank" rel="noopener">${ic('bed')}<span>${esc(x.name)}</span></a>`).join('')}</div>` : ''}
-    <p class="hint" style="margin:10px 0 0">رقم الطوارئ يشتغل حتى بدون نت، والخرائط تحتاج نت.</p>
+    <div class="sos-mini">${[['103', 'الإسعاف'], ['102', 'الشرطة'], ['101', 'المطافي']].map(([n, l]) => `<a href="tel:${n}"><b class="num">${n}</b><small>${l}</small></a>`).join('')}</div>
+    <p class="hint" style="margin:10px 0 0">١١٢ يشتغل من أي جوال حتى بدون شريحة روسية أو رصيد. الخرائط تحتاج نت.</p>
   </section>
   <section class="card">${H('fork', 'أكل حلال قريب')}
     <div class="sos-stays">${plan.cities.map(x => `<a class="ibtn" style="--c:${cityColor(x)}" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('halal restaurant ' + (CITY_EN[geoKey(x)] || x.name))}" target="_blank" rel="noopener">${ic('pin')}<span>${esc(x.name)}</span></a>`).join('')}</div>
     <p class="hint" style="margin:10px 0 0">يفتح Google Maps على المطاعم الحلال في المدينة.</p>
   </section>
-  <section class="bag-fold">
-    <button class="bag-toggle" data-act="bagToggle" aria-expanded="${bagOpen}"><span class="h-ic">${ic('suitcase')}</span><span class="grow"><b>الشنطة</b><small>${done} من ${items.length} جاهز</small></span><span class="pl-chev" aria-hidden="true"></span></button>
-  </section>
-  ${bagOpen ? viewBag() : ''}`;
+`;
 }
 const CITY_EN = {svo: 'Sheremetyevo Khimki', murmansk: 'Murmansk', moscow: 'Moscow'};
+let qiblaOpen = false;
 function qiblaCard(){
   const q = qiblaTarget(); if (!q) return '';
-  return `<section class="card qibla-card" id="qiblaCard">${H('compass', 'اتجاه القبلة')}
+  return `<div class="qibla-card" id="qiblaCard">
     <div class="qdial" id="qDial"><span class="q-n">N</span><div class="q-arrow" id="qArrow" style="transform:rotate(${q.deg}deg)"><span>🕋</span></div><i class="q-center"></i></div>
     <p class="q-deg" id="qDeg"></p>
     <p class="hint" id="qHint" style="text-align:center;margin:4px 0 10px">حطي الجوال مسطّح، ووجّهي أعلى الجوال ناحية السهم.</p>
     <button class="btn primary" style="width:100%" data-act="qStart" ${qiblaWatch ? 'hidden' : ''}>${ic('compass')} شغّلي البوصلة</button>
-  </section>`;
+  </div>`;
 }
 function prayerCard(){
   const c = prayCityObj(); if (!c) return '';
@@ -1562,11 +1567,12 @@ function prayerCard(){
     <div class="pray-head">
       <span class="tb-ic">${ic('moon')}</span>
       <div class="grow"><b>أوقات الصلاة في ${esc(c.name)}</b><small>${p ? `${esc(p.h.day)} ${esc(p.h.month.ar)} ${esc(p.h.year)}هـ، بتوقيت موسكو` : 'نجيب الأوقات…'}</small></div>
-      <button class="ibtn" data-act="qibla" aria-label="اتجاه القبلة" title="القبلة">${ic('compass')}</button>
     </div>
     ${nx ? `<p class="pray-next" id="prayNext" data-k="${nx.k}">${nx.tomorrow ? 'الصلاة الجاية بكرة: ' : 'الصلاة الجاية: '}<b>${nx.ar}</b>، باقي <span class="num">${leftText(nx.left)}</span></p>` : ''}
     <div class="pray-row">${PRAYERS.map(([k, ar]) => `<div class="${nx && nx.k === k ? 'on' : ''}"><small>${ar}</small><b class="num">${p ? ampm(p.t[k]) : '--'}</b></div>`).join('')}</div>
     <div class="chips pray-cities" role="group" aria-label="المدينة">${plan.cities.filter(x => geoKey(x)).map(x => `<button class="chip" aria-pressed="${x.id === c.id}" data-act="prayCity" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>
+    <button class="q-toggle" data-act="qibla" aria-expanded="${qiblaOpen}">${ic('compass')}<span class="grow">اتجاه القبلة من ${esc(c.name)}</span><span class="pl-chev" aria-hidden="true"></span></button>
+    ${qiblaOpen ? qiblaCard() : ''}
   </section>`;
 }
 /* qibla sheet: a dial with the Kaaba direction; with permission it turns with the phone's compass */
@@ -1671,6 +1677,7 @@ function startTipTimer(){
 function homeRest(cityNow, tip){
   return `
   ${tipBoxHTML()}
+  ${prayerCard()}
   <section class="stops" aria-label="محطاتنا">
     <h2 class="sec">${ic('route')}محطاتنا</h2>
     <div class="stop-rail">${stopTiles()}</div>
@@ -2101,8 +2108,8 @@ function viewPick(){
     <span class="stamp" aria-hidden="true">✔ جاهزة للإقلاع</span>
   </section>`;
 }
-const VIEWS = {home: viewHome, route: viewRoute, money: viewMoney, tools: viewTools};
-const TABS = [['home','','الرئيسية'],['route','','الخط'],['money','','الفلوس'],['tools','','رفيقتك']];
+const VIEWS = {home: viewHome, route: viewRoute, money: viewMoney, bag: viewBag, tools: viewTools};
+const TABS = [['home','','الرئيسية'],['route','','الخط'],['money','','الفلوس'],['bag','','الشنطة'],['tools','','رفيقتك']];
 
 /* ---------- living scene ----------
    One original drawing per place, recoloured by season, time of day (Rome) and the real weather of the
@@ -2248,7 +2255,6 @@ function render(){
   const choice = act && (act.type === 'radio' || act.type === 'checkbox');
   const focusVal = choice ? act.value : null;
   const typed = act && !choice && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA') ? act.value : null;
-  if (tab === 'bag') { tab = 'tools'; bagOpen = true; }
   if (tab === 'budget' || tab === 'mine') { moneyView = 'group'; tab = 'money'; }
   const tabLabel = (TABS.find(t => t[0] === tab) || [])[2];
   app.innerHTML = picked ? (tab === 'home' ? '' : `<h1 class="page-title"><span class="h-ic">${ic(TAB_IC[tab])}</span>${tabLabel}</h1>` + scGap()) + VIEWS[tab]() : viewWelcome();
@@ -2278,7 +2284,7 @@ function render(){
    The important sections start open; everything else starts closed.
    Saved state is {title: true|false}; an older saved list of open titles still works. */
 const OPEN_KEY = 'russiaTripOpenSections';
-const DEFAULT_OPEN = new Set(['الإعدادات', 'آخر التحديثات', 'أنتم هنا', 'المساهمات', 'الطقس في المدن', 'الميزانية الكلية', 'السكن والتذاكر', 'مصاريف الجيب (الكاش)', 'مصروف جديد', 'الطيران', 'الإعدادات']);
+const DEFAULT_OPEN = new Set(['الإعدادات', 'الطوارئ', 'أكل حلال قريب', 'آخر التحديثات', 'أنتم هنا', 'المساهمات', 'الطقس في المدن', 'الميزانية الكلية', 'السكن والتذاكر', 'مصاريف الجيب (الكاش)', 'مصروف جديد', 'الطيران', 'الإعدادات']);
 function openState(){
   try {
     const raw = JSON.parse(localStorage.getItem(OPEN_KEY) || '{}');
@@ -2334,7 +2340,8 @@ document.addEventListener('click', async e => {
   if (a === 'tixFlip') { const tr = document.getElementById('tixTrack'); const cur = Number(tr && (tr.dataset.shown ?? tr.dataset.active)) || 0; showTicket((cur + 1) % FLIGHTS.length, true); return; }
   if (a === 'tipNext') { showTip(1); return; }
   if (a === 'prayCity') { prayCity = v; render(); return; }
-  if (a === 'qibla') { try { const st = openState(); st['اتجاه القبلة'] = true; localStorage.setItem(OPEN_KEY, JSON.stringify(st)); } catch(_) {} tab = 'tools'; render(); const q = document.getElementById('qiblaCard'); if (q) q.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+  if (a === 'qibla') { qiblaOpen = !qiblaOpen; render(); return; }
+  if (a === 'prayGo') { if (tab !== 'home') { tab = 'home'; render(); } const pc = document.querySelector('.pray'); if (pc) pc.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
   if (a === 'qStart') { await startCompass(); return; }
   if (a === 'bagToggle') { bagOpen = !bagOpen; render(); return; }
   if (a === 'quote') { quoteIdx++; render(); const q = document.querySelector('.quote'); if (q) q.classList.add('swap'); return; }
