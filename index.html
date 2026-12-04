@@ -1174,6 +1174,7 @@ const DEFAULT_TIPS = [
 /* ⚙️ إعداد ٧: الميزانية الأولية (بالريال). صاحبة الرحلة تقدر تعدّلها من داخل الموقع بعدين */
 const DEFAULT_BUDGET = {
   total: 0,
+  cash: {rub: 0, usd: 0, sar: 0},
   lines: [
     {id:'h-svo', group:'housing', label:'سكن مطار شيريميتيفو (ليلة)', amount:0, booked:true, paid:true},
     {id:'h-murmansk', group:'housing', label:'سكن مورمانسك (٣ ليالي)', amount:0, booked:true, paid:true},
@@ -1676,27 +1677,27 @@ function homeRest(cityNow, tip){
   </section>`;
 }
 
-function viewMoney(){
-  return `<div class="seg money-seg" role="tablist" aria-label="الفلوس">
-    <button role="tab" aria-pressed="${moneyView === 'group'}" data-act="moneyView" data-v="group">${ic('wallet')}<span>ميزانية الرحلة</span></button>
-    <button role="tab" aria-pressed="${moneyView === 'mine'}" data-act="moneyView" data-v="mine">${ic('coins')}<span>مساهمتي ومصاريفي</span></button>
-  </div>` + (moneyView === 'mine' ? viewMine() : viewBudget());
-}
+/* one person pays for the whole trip: the money tab is the trip budget only (no shares, contributions or per-person expenses) */
+function viewMoney(){ return viewBudget(); }
+/* pocket money: the cash they carry, in each currency, counted in riyals */
+const CASH_CUR = [['rub', 'روبل', '₽'], ['usd', 'دولار', '$'], ['sar', 'ريال', 'ر.س']];
+const cashOf = () => ({rub: 0, usd: 0, sar: 0, ...(budget.cash || {})});
+const cashSar = () => { const k = cashOf(); return Number(k.sar || 0) + Number(k.usd || 0) * usdRate() + Number(k.rub || 0) * fxRate(); };
 function budgetSummary(c){
-  const total = Number(budget.total || 0);
-  const pct = total ? Math.round(Math.min(100, c.pool / total * 100)) : 0;
+  const cash = cashSar(), total = c.committed + cash;
+  const pct = c.committed ? Math.round(Math.min(100, c.paid / c.committed * 100)) : 0;
   return `<section class="card money-top">
     <div class="row" style="gap:16px;align-items:center">
-      ${ringHTML(pct, `<b class="num" style="font-size:24px">${pct}%</b><small class="muted">انجمع</small>`)}
+      ${ringHTML(pct, `<b class="num" style="font-size:24px">${pct}%</b><small class="muted">مدفوع</small>`)}
       <div class="grow">
-        <small class="muted">ميزانية الرحلة</small><div class="big num">${fmt0(total)} <span>ريال</span></div>
-        <div class="mine-stats"><span>انجمع <b class="num">${fmt0(c.pool)}</b></span><span>باقي <b class="num">${fmt0(Math.max(0, total - c.pool))}</b></span></div>
+        <small class="muted">تكلفة الرحلة كاملة</small><div class="big num">${fmt0(total)} <span>ريال</span></div>
+        <div class="mine-stats"><span>حجوزات <b class="num">${fmt0(c.committed)}</b></span><span>كاش <b class="num">${fmt0(cash)}</b></span></div>
       </div>
     </div>
     <div class="money-minis">
-      <div><span>للشخص</span><b class="num">${fmt0(c.share)}</b></div>
       <div><span>حجوزات مدفوعة</span><b class="num">${fmt0(c.paid)}</b></div>
       <div><span>غير مدفوعة</span><b class="num">${fmt0(c.unpaid)}</b></div>
+      <div><span>مصاريف الجيب</span><b class="num">${fmt0(cash)}</b></div>
     </div>
   </section>`;
 }
@@ -1717,27 +1718,20 @@ function viewBudget(){
       <div class="grow"><div class="line-label">${esc(l.label)}</div><div class="line-st">${status(l, 'booked', !!l.booked, 'تم الحجز', 'لم يُحجز')}${status(l, 'paid', !!l.paid, 'تم الدفع', 'لم يُدفع')}</div></div>
       ${isOwner ? `<input class="in" style="width:110px;height:44px;text-align:center" type="number" inputmode="decimal" min="0" step="0.01" value="${Number(l.amount || 0)}" data-field="amount" data-id="${esc(l.id)}" aria-label="مبلغ ${esc(l.label)}">` : `<strong class="num">${fmt(l.amount)}</strong>`}
     </div>`;
-  return `${budgetSummary(c)}<section class="card">${H('wallet', 'الميزانية الكلية')}
-    ${isOwner ? `<div class="form">
-      <label class="form"><span class="muted">المبلغ الكلي للرحلة (ريال)</span>
-        <input class="in num" type="number" inputmode="decimal" min="0" step="1" value="${Number(budget.total || 0)}" data-field="total" style="font-size:22px;font-weight:800"></label>
-      <label class="form"><span class="muted">ينقسم على كم مسافرة؟</span>
-        <input class="in num" type="number" inputmode="numeric" min="1" step="1" value="${Number(plan.travelers || 5)}" data-field="travelers" style="font-weight:800"></label>
-      <p class="hint" style="margin:0">التعديل يتحفظ أول ما تطلعين من الخانة، ويشوفه الكل.</p>
-    </div>` : `<label class="form"><span class="muted" style="display:inline-flex;align-items:center;gap:6px">المبلغ الكلي للرحلة (ريال) ${ic('lock')} مقفل</span>
-      <input class="in num" type="number" value="${Number(budget.total || 0)}" disabled style="font-size:22px;font-weight:800"></label>`}
-    <p class="hint" style="margin:10px 0 0">مبلغ المشاركة للمسافر: <span class="num">${fmt(c.share)}</span> ريال</p>
-  </section>
+  return `${budgetSummary(c)}
   <section class="card">${H('bed', 'السكن والتذاكر')}${lines.map(lineRow).join('') || '<p class="muted">لا توجد حجوزات</p>'}
     ${isOwner ? (addingLine ? `<form id="lineForm" class="row" style="margin-top:12px;flex-wrap:wrap"><input class="in" name="label" placeholder="اسم الحجز" required style="flex:2;min-width:140px"><input class="in" name="amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المبلغ" required style="flex:1;min-width:90px"><button class="btn primary" type="submit">حفظ</button></form>` : `<button class="btn primary" style="width:100%;margin-top:12px" data-act="addLine">${ic('sparkle')} إضافة حجز</button>`) : ''}
   </section>
 
-  ${isOwner ? `<section class="card avail"><div><small class="muted">المتاح للصرف (لك بس)</small><div class="big num">${fmt(c.available)} <span>ريال</span></div></div><small class="muted">المصروفات: <span class="num">${fmt(c.spent)}</span> ريال</small></section>` : ''}
-  ${isOwner && c.available < 0 ? `<div class="alert">${ic('clock')} المصروف تجاوز الميزانية</div>` : ''}
-  <section class="card">${H('coins', 'المساهمات')}
-    ${isOwner ? '<p class="hint" style="margin:0 0 10px">تقدرين تعدلين مساهمة أي وحدة لو حوّلت لك وما حدّثت صفحتها. التعديل يتحفظ أول ما تطلعين من الخانة.</p>' : ''}
-    <div class="mini" style="margin-bottom:12px"><span>مجموع المساهمات</span><b>${fmt0(c.pool)} ريال</b></div>
-    ${contribRows(c)}
+  <section class="card">${H('coins', 'مصاريف الجيب (الكاش)')}
+    <p class="hint" style="margin:0 0 10px">الكاش اللي بتاخذونه معكم. اكتبوا المبلغ بكل عملة، ونحسب لكم المجموع بالريال.</p>
+    ${CASH_CUR.map(([k, name, sym]) => `<div class="line">
+      <span class="row-ic" style="--tint:var(--peach)"><b style="font-size:17px">${sym}</b></span>
+      <div class="grow"><div class="line-label">${name}</div>${k !== 'sar' && Number(cashOf()[k]) ? `<small class="muted num">≈ ${fmt0(Number(cashOf()[k]) * (k === 'usd' ? usdRate() : fxRate()))} ريال</small>` : ''}</div>
+      ${isOwner ? `<input class="in num" style="width:120px;height:44px;text-align:center" type="number" inputmode="decimal" min="0" step="1" value="${Number(cashOf()[k] || 0)}" data-field="cash" data-cur="${k}" aria-label="الكاش بال${name}">` : `<strong class="num">${fmt(cashOf()[k])} ${sym}</strong>`}
+    </div>`).join('')}
+    <div class="mini" style="margin-top:12px"><span>مجموع الكاش بالريال</span><b class="num">${fmt0(cashSar())} ريال</b></div>
+    <p class="hint" style="margin:8px 0 0">الروبل محسوب بسعر ${fxRate()} ريال، والدولار بـ ${usdRate()} ريال. السعر يتغيّر من محوّل العملة.</p>
   </section>`;
 }
 
@@ -2215,7 +2209,7 @@ function scLines(){
   const st = scState(), w = st.city && cityWx[geoKey(st.city)], out = [], left = Math.floor((TAKEOFF - Date.now()) / 864e5);
   const count = left > 0 ? `باقي <b class="num">${left}</b> يوم ونطير! ✈️` : '';
   const wl = w ? `${esc(st.city.name)} الحين <b class="num">${Math.round(w.now.t)}°</b>، ${wxInfo(w.now.code)[1]}` : '';
-  const k = calc(), tot = Number(budget.total || 0), cash = tot > 0 ? `انجمع <b class="num">${Math.min(100, Math.round(k.pool / tot * 100))}٪</b> من فلوس الرحلة 💵` : '';
+  const k = calc(), tot = Number(budget.total || 0), cash = cashSar() > 0 ? `معكم كاش <b class="num">${fmt0(cashSar())}</b> ريال للجيب 💵` : '';
   const it = bagItems(), bag = it.length ? `شنطتك جاهزة <b class="num">${Math.round(it.filter(i => i.done).length / it.length * 100)}٪</b> 🧳` : '';
   (tab === 'money' ? [cash, count, wl] : tab === 'tools' ? [bag, wl, count] : tab === 'route' ? [wl, count, bag] : [count, wl, cash, bag]).forEach(x => x && out.push(x));
   return out.length ? out : ['Привет! 🇷🇺'];
@@ -2255,7 +2249,7 @@ function render(){
   const focusVal = choice ? act.value : null;
   const typed = act && !choice && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA') ? act.value : null;
   if (tab === 'bag') { tab = 'tools'; bagOpen = true; }
-  if (tab === 'budget' || tab === 'mine') { moneyView = tab === 'mine' ? 'mine' : 'group'; tab = 'money'; }
+  if (tab === 'budget' || tab === 'mine') { moneyView = 'group'; tab = 'money'; }
   const tabLabel = (TABS.find(t => t[0] === tab) || [])[2];
   app.innerHTML = picked ? (tab === 'home' ? '' : `<h1 class="page-title"><span class="h-ic">${ic(TAB_IC[tab])}</span>${tabLabel}</h1>` + scGap()) + VIEWS[tab]() : viewWelcome();
   /* floating icon-only bar: two tabs, the raised currency button in the middle, two tabs */
@@ -2284,7 +2278,7 @@ function render(){
    The important sections start open; everything else starts closed.
    Saved state is {title: true|false}; an older saved list of open titles still works. */
 const OPEN_KEY = 'russiaTripOpenSections';
-const DEFAULT_OPEN = new Set(['الإعدادات', 'آخر التحديثات', 'أنتم هنا', 'المساهمات', 'الطقس في المدن', 'الميزانية الكلية', 'السكن والتذاكر', 'مصروف جديد', 'الطيران', 'الإعدادات']);
+const DEFAULT_OPEN = new Set(['الإعدادات', 'آخر التحديثات', 'أنتم هنا', 'المساهمات', 'الطقس في المدن', 'الميزانية الكلية', 'السكن والتذاكر', 'مصاريف الجيب (الكاش)', 'مصروف جديد', 'الطيران', 'الإعدادات']);
 function openState(){
   try {
     const raw = JSON.parse(localStorage.getItem(OPEN_KEY) || '{}');
@@ -2431,6 +2425,7 @@ document.addEventListener('change', async e => {
   if (!f) return;
   const v = Number(e.target.value) || 0;
   if (f === 'total' && isOwner) { budget.total = v; await saveBudget(); toast('تم حفظ المبلغ الكلي'); }
+  if (f === 'cash' && isOwner) { const k = e.target.dataset.cur; budget.cash = {...cashOf(), [k]: v}; await saveBudget(); toast('انحفظ الكاش'); return; }
   if (f === 'stayLink' && isOwner) {
     const c = plan.cities.find(x => x.id === e.target.dataset.id); if (!c) return;
     const val = String(e.target.value || '').trim();
