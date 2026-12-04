@@ -14,6 +14,7 @@ const test = args.includes('--test');
 const dateArg = args.includes('--date') ? args[args.indexOf('--date') + 1] : null;
 const today = dateArg || new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
 
+const MALE_NAMES = ['حسام'];   // these travelers get the title_m / body_m wording when a message has it
 const schedule = JSON.parse(readFileSync(new URL('./schedule.json', import.meta.url), 'utf8'));
 const msg = test
   ? {title: 'تجربة 🇷🇺', body: '{name}، إذا وصلك هالإشعار يعني كل شي جاهز ✈️'}
@@ -31,8 +32,10 @@ for (const d of snap.docs) {
   const m = d.data();
   const tokens = Array.isArray(m.fcm) ? m.fcm : [];
   if (!m.notify || !tokens.length) continue;
-  const name = String(m.name || '').trim() || 'يا حلوة';
-  const data = {title: msg.title.replaceAll('{name}', name), body: msg.body.replaceAll('{name}', name), url: './', tag: 'hype-' + (test ? 'test' : today)};
+  const name = String(m.name || '').trim() || 'يا حلوين';
+  const male = MALE_NAMES.includes(name);
+  const title = (male && msg.title_m) || msg.title, body = (male && msg.body_m) || msg.body;
+  const data = {title: title.replaceAll('{name}', name), body: body.replaceAll('{name}', name), url: './', tag: 'hype-' + (test ? 'test' : today)};
   const res = await fcm.sendEachForMulticast({tokens, data, webpush: {headers: {Urgency: 'high', TTL: '86400'}}});
   const dead = [];
   res.responses.forEach((r, i) => {
