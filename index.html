@@ -1913,7 +1913,7 @@ function viewMine(){
   const done = share > 0 && left <= 0;
   const byCity = {};
   exps.slice().reverse().forEach(e => { (byCity[e.city || 'بدون مدينة'] = byCity[e.city || 'بدون مدينة'] || []).push(e); });
-  const eur = e => e.cur === 'RUB' ? `<small class="eur num">${fmt(e.orig)} ₽</small>` : '';
+  const eur = e => e.cur === 'RUB' ? `<small class="eur num">${fmt(e.orig)} ₽</small>` : e.cur === 'USD' ? `<small class="eur num">${fmt(e.orig)} $</small>` : '';
   return `<section class="card mine-top${done ? ' done' : ''}">
     <div class="row" style="gap:16px;align-items:center">
       ${ringHTML(pct, `<b class="num" style="font-size:24px">${pct}%</b><small class="muted">من مبلغك</small>`)}
@@ -1932,8 +1932,8 @@ function viewMine(){
   <section class="card">${H('pen', 'مصروف جديد')}
     <form class="form" id="expForm">
       <div class="amt-row"><input class="in num" name="amount" type="text" inputmode="decimal" placeholder="المبلغ" required autocomplete="off">
-        <div class="seg seg-cur" role="radiogroup" aria-label="العملة">${[['RUB', '₽ روبل'], ['SAR', 'ريال']].map(([k, l]) => `<label><input type="radio" name="cur" value="${k}" ${expCur === k ? 'checked' : ''} data-exp-cur><span>${l}</span></label>`).join('')}</div></div>
-      <p class="hint" style="margin:-4px 0 0">${expCur === 'RUB' ? `بنحوّله للريال بسعر ${fxRate()} وينحفظ الاثنين` : 'المبلغ بالريال'}</p>
+        <div class="seg seg-cur" role="radiogroup" aria-label="العملة">${[['RUB', '₽ روبل'], ['USD', '$ دولار'], ['SAR', 'ريال']].map(([k, l]) => `<label><input type="radio" name="cur" value="${k}" ${expCur === k ? 'checked' : ''} data-exp-cur><span>${l}</span></label>`).join('')}</div></div>
+      <p class="hint" style="margin:-4px 0 0">${expCur === 'RUB' ? `بنحوّله للريال بسعر ${fxRate()} وينحفظ الاثنين` : expCur === 'USD' ? `بنحوّله للريال بسعر ${usdRate()} وينحفظ الاثنين` : 'المبلغ بالريال'}</p>
       <div class="two">
         <select class="sel" name="cat">${CATS.map(c => `<option>${c}</option>`).join('')}</select>
         <select class="sel" name="city">${plan.cities.map(c => `<option ${todayCity() && todayCity().id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
@@ -2257,7 +2257,9 @@ function render(){
   if (!app) return;
   const act = document.activeElement;
   const focusKey = act && (act.id || act.name);
-  const typed = act && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA') ? act.value : null;
+  const choice = act && (act.type === 'radio' || act.type === 'checkbox');
+  const focusVal = choice ? act.value : null;
+  const typed = act && !choice && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA') ? act.value : null;
   if (tab === 'bag') { tab = 'tools'; bagOpen = true; }
   if (tab === 'budget' || tab === 'mine') { moneyView = tab === 'mine' ? 'mine' : 'group'; tab = 'money'; }
   const tabLabel = (TABS.find(t => t[0] === tab) || [])[2];
@@ -2274,7 +2276,11 @@ function render(){
     showTicket(Number(tr.dataset.active), false);
     tr.addEventListener('scroll', () => { const kids = [...tr.children]; const mid = tr.getBoundingClientRect().left + tr.clientWidth / 2; let best = 0, bd = 1e9; kids.forEach((k, n) => { const r = k.getBoundingClientRect(); const dd = Math.abs(r.left + r.width / 2 - mid); if (dd < bd) { bd = dd; best = n; } }); tr.dataset.shown = best; const sw = document.getElementById('tixSw'); if (sw) sw.dataset.dir = best; }, {passive: true});
   }
-  if (focusKey) { const el = document.getElementById(focusKey) || document.querySelector('[name="' + focusKey + '"]'); if (el) { el.focus(); if (typed !== null) el.value = typed; } }
+  if (focusKey) {
+    /* radios and checkboxes share a name: find the same one by its value, and never overwrite its value */
+    const el = document.getElementById(focusKey) || (choice ? [...document.querySelectorAll('[name="' + focusKey + '"]')].find(x => x.value === focusVal) : document.querySelector('[name="' + focusKey + '"]'));
+    if (el) { el.focus(); if (typed !== null) el.value = typed; }
+  }
   applyCollapsed();
   sceneSync();
   maybeAskNotify();
@@ -2467,8 +2473,9 @@ document.addEventListener('submit', async e => {
     if (!me) { toast('ما قدرنا نعرف حسابك، حدّثي الصفحة'); return; }
     if (!raw) return;
     const cur = fd.get('cur') || 'SAR'; const rate = fxRate();
-    const amount = cur === 'RUB' ? Math.round(raw * rate * 100) / 100 : raw;
-    const exp = {id: uid(), amount, cat: fd.get('cat'), city: fd.get('city'), note: String(fd.get('note') || '').trim(), at: Date.now(), ...(cur === 'RUB' ? {cur: 'RUB', orig: raw, rate} : {})};
+    const fx = cur === 'RUB' ? rate : cur === 'USD' ? usdRate() : 0;
+    const amount = fx ? Math.round(raw * fx * 100) / 100 : raw;
+    const exp = {id: uid(), amount, cat: fd.get('cat'), city: fd.get('city'), note: String(fd.get('note') || '').trim(), at: Date.now(), ...(fx ? {cur, orig: raw, rate: fx} : {})};
     await saveMine({expenses: [...(mine().expenses || []), exp]});
     form.reset();
   }
