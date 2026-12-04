@@ -1784,7 +1784,7 @@ function buildFx(){
 const NT_LATER = 'russiaTripNotifLater';
 /* public "Web Push certificate" key from Firebase console → Project settings → Cloud Messaging (safe to publish) */
 /* ⚙️ إعداد (اختياري): مفتاح Web Push من Firebase ← Cloud Messaging ← Web Push certificates. فاضي = الإشعارات طافية */
-const FCM_VAPID = '';
+const FCM_VAPID = 'BHE25fPQ60eZj0M0t9B6jhmWGosMi-NPrNddM1w9TgWxfWKsF3l7s7Uk4gLqCQKGldkq2JiQGRznUvzi0dqQiTM';
 let ntAsked = false;
 async function ntToken(){
   if (!FCM_VAPID) return null;
