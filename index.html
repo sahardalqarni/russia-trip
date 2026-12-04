@@ -864,7 +864,8 @@ window.claude = { use: async (n) => (await window.__fbReady)[n] };
 <script type="module">
 
 /* ⚙️ إعداد ١: إيميل Google حق صاحبة الرحلة (اللي تتحكم بالميزانية والخطة) */
-const OWNER_EMAIL = 'sahar.dalqarni@gmail.com';
+const OWNER_EMAILS = ['sahar.dalqarni@gmail.com', 'hussam.nawar@gmail.com']; /* سحر وحسام: الاثنين يعدّلون الخطة والميزانية */
+const OWNER_EMAIL = OWNER_EMAILS[0];
 /* ⚙️ إعداد ٢: انسخي هالقيم من Firebase Console ← Project settings ← Your apps ← Web app */
 const firebaseConfig = {
   apiKey: "AIzaSyBzpGnyyxcZ7jqqhC13B1P3TcLJTr0_o3g",
@@ -910,7 +911,7 @@ const fbApp = initializeApp(firebaseConfig);
 const auth = getAuth(fbApp);
 let fs; try { fs = initializeFirestore(fbApp, {localCache: persistentLocalCache()}); } catch (e) { fs = getFirestore(fbApp); }
 
-const isOwnerUser = u => !!u && !u.isAnonymous && u.email === OWNER_EMAIL;
+const isOwnerUser = u => !!u && !u.isAnonymous && OWNER_EMAILS.includes(String(u.email || '').toLowerCase());
 
 const first = await new Promise(res => { const un = onAuthStateChanged(auth, u => { un(); res(u); }); });
 const cur = first || (await signInAnonymously(auth)).user;

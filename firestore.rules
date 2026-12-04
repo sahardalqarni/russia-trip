@@ -5,10 +5,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
       return request.auth != null
-        && request.auth.token.email == 'sahar.dalqarni@gmail.com';
+        && request.auth.token.email in ['sahar.dalqarni@gmail.com', 'hussam.nawar@gmail.com'];
     }
 
-    // الخطة والميزانية: الكل يقرا، وصاحبة الرحلة بس تكتب
+    // الخطة والميزانية: الكل يقرا، وسحر وحسام بس يكتبون
     match /trip/{docId} {
       allow read: if request.auth != null;
       allow write: if isOwner();
