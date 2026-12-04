@@ -372,10 +372,17 @@ button.st{cursor:pointer;min-height:34px}
 .fx-sheet h2{margin:0}
 .fx-sheet:focus{outline:none}
 .fx-dir{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--pink-t);border-radius:999px;padding:6px}
-.fx-cur{flex:1;text-align:center;font-weight:800;font-size:18px;border:0;background:transparent;color:var(--ink);font-family:inherit;cursor:pointer;min-height:44px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
-.fx-cur small{font-size:12px;font-weight:700;color:var(--muted)}
-.fx-cur:active{background:var(--card)}
-.fx-also{margin:2px 0 0;text-align:center;font-weight:700;color:var(--muted)}
+.fx-ask{margin:0 0 -4px;text-align:center;font-weight:700;color:var(--muted)}
+.fx-cur{flex:1;border:0;background:transparent;color:var(--ink);font-family:inherit;cursor:pointer;min-height:58px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;transition:background .2s,color .2s}
+.fx-cur b{font-size:22px;font-weight:900}
+.fx-cur span{font-size:14px;font-weight:800}
+.fx-cur.on{background:var(--pink);color:var(--on-pink);box-shadow:0 4px 12px color-mix(in srgb,var(--pink) 35%,transparent)}
+.fx-cur:focus-visible{outline:3px solid var(--pink-hi);outline-offset:2px}
+.fx-res{display:grid;gap:8px}
+.fx-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;background:var(--pink-t);border-radius:18px;padding:12px 18px}
+.fx-row span{font-weight:800;font-size:17px;color:var(--muted)}
+.fx-row strong{font-size:30px;font-weight:900;color:var(--pink)}
+.fx-row small{font-size:18px}
 .fx-swap{width:50px;height:50px;border:0;border-radius:50%;background:var(--pink);color:var(--on-pink);display:grid;place-items:center;cursor:pointer}
 .fx-swap.spin{animation:spinG .45s cubic-bezier(.16,1,.3,1)}
 .fx-amt{height:60px;font-size:26px;font-weight:800;text-align:center;cursor:text}
@@ -1758,14 +1765,11 @@ function fxSource(){
   return l ? `سعر اليوم التلقائي، تحدّث ${new Date(l.at).toLocaleDateString('ar-SA', {day: 'numeric', month: 'long'})}` : 'سعر تقريبي، بيتحدّث أول ما يتوفر نت';
 }
 const FX_UNITS = {rub: {name: 'روبل', sym: '₽', quick: [500, 1000, 2000, 5000, 10000]}, sar: {name: 'ريال', sym: 'ر.س', quick: [50, 100, 200, 500, 1000]}, usd: {name: 'دولار', sym: '$', quick: [10, 20, 50, 100, 500]}};
-const FX_ORDER = ['sar', 'rub', 'usd'], FX_PAIR = 'russiaTripFxPair';
+const FX_ORDER = ['rub', 'usd', 'sar'], FX_PAIR = 'russiaTripFxPair';
 /* the US dollar is pegged to the riyal at 3.75; today's live figure is used when there is one */
 const usdRate = () => { const l = fxLive(); return l && l.usd > 0 ? l.usd : 3.75; };
 const sarPer = c => c === 'sar' ? 1 : c === 'usd' ? usdRate() : fxParse(($('#fxRate') || {}).value) || fxRate();
-let [fxFrom, fxToCur] = (() => { const v = String(lsGet(FX_PAIR) || '').split('>'); return FX_ORDER.includes(v[0]) && FX_ORDER.includes(v[1]) && v[0] !== v[1] ? v : ['sar', 'rub']; })();
-const fxTo = () => fxToCur;
-const fxNext = (c, skip) => { let i = FX_ORDER.indexOf(c); do { i = (i + 1) % FX_ORDER.length; } while (FX_ORDER[i] === skip); return FX_ORDER[i]; };
-const fxSavePair = () => lsSet(FX_PAIR, fxFrom + '>' + fxToCur);
+let fxFrom = (() => { const v = String(lsGet(FX_PAIR) || '').split('>')[0]; return FX_ORDER.includes(v) ? v : 'rub'; })();
 const fxNum = n => n.toLocaleString('en-US', {maximumFractionDigits: 2});
 function buildFx(){
   if ($('#fxSheet')) return;
@@ -1773,15 +1777,11 @@ function buildFx(){
   <div class="fx-back" id="fxBack" hidden></div>
   <div class="fx-sheet" id="fxSheet" role="dialog" aria-modal="true" aria-labelledby="fxTitle" tabindex="-1" hidden>
     <div class="row" style="justify-content:space-between"><h2 id="fxTitle"><span class="h-ic">${ic('exchange')}</span>محول العملة</h2><button class="icon-btn" id="fxClose" aria-label="إغلاق" style="box-shadow:none;background:var(--pink-t)">${ic('x')}</button></div>
-    <div class="fx-dir">
-      <button type="button" class="fx-cur" id="fxFromLbl" aria-label="غيّري العملة اللي تحوّلين منها"></button>
-      <button class="fx-swap" id="fxSwap" aria-label="اعكسي اتجاه التحويل">${ic('exchange')}</button>
-      <button type="button" class="fx-cur" id="fxToLbl" aria-label="غيّري العملة اللي تحوّلين لها"></button>
-    </div>
+    <p class="fx-ask">المبلغ اللي معك بأي عملة؟</p>
+    <div class="fx-dir" id="fxPick" role="radiogroup" aria-label="عملة المبلغ">${FX_ORDER.map(c => `<button type="button" class="fx-cur" role="radio" data-cur="${c}"><b>${FX_UNITS[c].sym}</b><span>${FX_UNITS[c].name}</span></button>`).join('')}</div>
     <input class="in fx-amt" id="fxAmt" type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" min="0" step="0.01" value="100" data-fx="amt" aria-label="المبلغ">
     <div class="chips fx-quick" id="fxQuick" role="group" aria-label="مبالغ سريعة"></div>
-    <div class="fx-out" id="fxOut" aria-live="polite"></div>
-    <p class="fx-also" id="fxAlso"></p>
+    <div class="fx-res" id="fxOut" aria-live="polite"></div>
     <div class="row fx-rate"><span class="muted">1 روبل =</span><input class="in" id="fxRate" type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" min="0" step="0.01" data-fx="rate" aria-label="سعر الصرف"><span class="muted">ريال</span></div>
     <p class="hint" id="fxUsd" style="text-align:center;margin:4px 0 0"></p>
     <p class="hint" id="fxSrc" style="text-align:center;margin:6px 0 0"></p>
@@ -1803,11 +1803,7 @@ function buildFx(){
   document.addEventListener('click', e => { if (e.target.closest('#fxFab')) fxOpen(true); });
   $('#fxClose').addEventListener('click', () => fxOpen(false));
   $('#fxBack').addEventListener('click', () => fxOpen(false));
-  $('#fxSwap').addEventListener('click', () => {
-    [fxFrom, fxToCur] = [fxToCur, fxFrom]; fxSavePair(); const s = $('#fxSwap'); s.classList.remove('spin'); void s.offsetWidth; s.classList.add('spin'); updateFx();
-  });
-  $('#fxFromLbl').addEventListener('click', () => { fxFrom = fxNext(fxFrom, fxToCur); fxSavePair(); updateFx(); });
-  $('#fxToLbl').addEventListener('click', () => { fxToCur = fxNext(fxToCur, fxFrom); fxSavePair(); updateFx(); });
+  $('#fxPick').addEventListener('click', e => { const b = e.target.closest('[data-cur]'); if (!b || b.dataset.cur === fxFrom) return; fxFrom = b.dataset.cur; lsSet(FX_PAIR, fxFrom); $('#fxAmt').value = FX_UNITS[fxFrom].quick[1]; lsSet(FX_AMT, $('#fxAmt').value); updateFx(); });
   $('#fxQuick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { $('#fxAmt').value = b.dataset.q; updateFx(); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#fxSheet').hidden) fxOpen(false); });
   updateFx();
@@ -1882,14 +1878,12 @@ function updateFx(){
   if ($('#fxSrc')) $('#fxSrc').innerHTML = fxSource();
   const amt = fxParse(($('#fxAmt') || {}).value);
   const rate = fxParse(($('#fxRate') || {}).value);
-  const F = FX_UNITS[fxFrom], T = FX_UNITS[fxTo()];
-  $('#fxFromLbl').innerHTML = `${F.name} ${F.sym}<small>من ▾</small>`;
-  $('#fxToLbl').innerHTML = `${T.name} ${T.sym}<small>إلى ▾</small>`;
+  const F = FX_UNITS[fxFrom];
+  document.querySelectorAll('#fxPick [data-cur]').forEach(b => { const on = b.dataset.cur === fxFrom; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  $('#fxAmt').setAttribute('aria-label', 'المبلغ بال' + F.name);
   $('#fxQuick').innerHTML = F.quick.map(n => `<button class="chip" data-q="${n}">${n.toLocaleString('en-US')} ${F.sym}</button>`).join('');
   const sar = amt * sarPer(fxFrom), conv = c => sar / sarPer(c);
-  const other = FX_ORDER.find(c => c !== fxFrom && c !== fxToCur);
-  $('#fxOut').innerHTML = rate ? `${fxNum(amt)} ${F.sym} = <strong>${fxNum(conv(fxToCur))}</strong> ${T.name}` : 'أدخلي سعر الصرف';
-  $('#fxAlso').textContent = rate && amt ? `وتساوي ${fxNum(conv(other))} ${FX_UNITS[other].name}` : '';
+  $('#fxOut').innerHTML = !rate ? 'أدخلي سعر الصرف' : FX_ORDER.filter(c => c !== fxFrom).map(c => `<div class="fx-row"><span>${FX_UNITS[c].name}</span><strong class="num">${fxNum(conv(c))} <small>${FX_UNITS[c].sym}</small></strong></div>`).join('');
   $('#fxUsd').textContent = `1 دولار = ${fxNum(usdRate())} ريال · 1 دولار ≈ ${fxNum(usdRate() / (rate || fxRate()))} روبل`;
 }
 document.addEventListener('input', e => {
