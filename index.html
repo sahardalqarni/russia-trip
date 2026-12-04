@@ -1033,6 +1033,8 @@ const TAKEOFF = Date.parse('2026-12-26T07:40:00+03:00');
 const RETURN = Date.parse('2027-01-02T00:00:00+03:00');
 /* ⚙️ إعداد ٤: أسماء المسافرات. أول اسم = صاحبة الرحلة (لازم يطابق OWNER_EMAIL) */
 const PEOPLE = ['سحر','حسام'];
+/* Yandex Maps search link: opens the Yandex Maps app if installed, otherwise the website (Google Maps is unreliable in Russia) */
+const ymap = q => 'https://yandex.ru/maps/?text=' + encodeURIComponent(q);
 const OWNER_NAME = PEOPLE[0];
 /* عضوة إضافية حضورها مو مؤكد: غيّري null إلى {name: 'الاسم'}.
    هذا يغيّر عدد المسافرات المعروض بس، وما يلمس حسبة المبالغ في calc(). */
@@ -1535,15 +1537,15 @@ function viewTools(){
   return `<section class="card">${H('heart', 'الطوارئ')}
     <div class="sos-row">
       <a class="sos big" href="tel:112">${ic('megaphone')}<span><b class="num">112</b><small>رقم الطوارئ الموحّد في روسيا</small></span></a>
-      <a class="sos" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('سفارة المملكة العربية السعودية موسكو')}" target="_blank" rel="noopener">${ic('landmark')}<span><b>السفارة السعودية</b><small>موسكو، في الخرائط</small></span></a>
+      <a class="sos" href="${ymap('Посольство Саудовской Аравии Москва')}" target="_blank" rel="noopener">${ic('landmark')}<span><b>السفارة السعودية</b><small>موسكو، في الخرائط</small></span></a>
     </div>
     ${stays.length ? `<p class="set-label" style="margin:12px 0 6px">عناوين السكن</p><div class="sos-stays">${stays.map(x => `<a class="ibtn" style="--c:${cityColor(x)}" href="${esc(stayLink(x))}" target="_blank" rel="noopener">${ic('bed')}<span>${esc(x.name)}</span></a>`).join('')}</div>` : ''}
     <div class="sos-mini">${[['103', 'الإسعاف'], ['102', 'الشرطة'], ['101', 'المطافي']].map(([n, l]) => `<a href="tel:${n}"><b class="num">${n}</b><small>${l}</small></a>`).join('')}</div>
     <p class="hint" style="margin:10px 0 0">١١٢ يشتغل من أي جوال حتى بدون شريحة روسية أو رصيد. الخرائط تحتاج نت.</p>
   </section>
   <section class="card">${H('fork', 'أكل حلال قريب')}
-    <div class="sos-stays">${plan.cities.map(x => `<a class="ibtn" style="--c:${cityColor(x)}" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('halal restaurant ' + (CITY_EN[geoKey(x)] || x.name))}" target="_blank" rel="noopener">${ic('pin')}<span>${esc(x.name)}</span></a>`).join('')}</div>
-    <p class="hint" style="margin:10px 0 0">يفتح Google Maps على المطاعم الحلال في المدينة.</p>
+    <div class="sos-stays">${plan.cities.map(x => `<a class="ibtn" style="--c:${cityColor(x)}" href="${ymap('халяль ' + (CITY_EN[geoKey(x)] || x.name))}" target="_blank" rel="noopener">${ic('pin')}<span>${esc(x.name)}</span></a>`).join('')}</div>
+    <p class="hint" style="margin:10px 0 0">يفتح Yandex Maps (خرائط ياندكس) على المطاعم الحلال في المدينة.</p>
   </section>
 `;
 }
@@ -1996,7 +1998,7 @@ function placeRow(c, i){
       ${link && !open ? `<span class="pl-badge" aria-label="فيه رابط">${ic('pin')}</span>` : ''}
       ${hasMore ? '<span class="pl-chev" aria-hidden="true"></span>' : ''}
     </button>
-    ${open ? `<div class="pl-more">${i.details ? `<p>${esc(i.details)}</p>` : ''}<div class="pl-acts"><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.text + ' ' + c.name + ' Russia')}" target="_blank" rel="noopener">${ic('pin')} الخرائط</a>${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${ic('compass')} الرابط</a>` : ''}${canDel ? `<button class="btn sm pl-del" data-act="delPlace" data-id="${esc(i.key)}">${ic('trash')} حذف</button>` : ''}</div></div>` : ''}
+    ${open ? `<div class="pl-more">${i.details ? `<p>${esc(i.details)}</p>` : ''}<div class="pl-acts"><a class="btn sm" href="${ymap(i.text + ' ' + (CITY_EN[geoKey(c)] || c.name))}" target="_blank" rel="noopener">${ic('pin')} الخرائط</a>${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${ic('compass')} الرابط</a>` : ''}${canDel ? `<button class="btn sm pl-del" data-act="delPlace" data-id="${esc(i.key)}">${ic('trash')} حذف</button>` : ''}</div></div>` : ''}
   </div>`;
 }
 const KINDS = [['all', 'الكل', 'sparkle'], ['activity', 'أنشطة', 'camera'], ['food', 'أكل', 'fork'], ['site', 'مواقع', 'landmark']];
