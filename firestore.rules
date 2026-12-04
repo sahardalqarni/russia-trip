@@ -1,0 +1,23 @@
+rules_version = '2';
+// انسخي هالقواعد في Firebase Console ← Firestore Database ← Rules ← Publish
+// غيّري الإيميل تحت لنفس الإيميل اللي حطيتيه في OWNER_EMAIL داخل index.html
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == 'sahar.dalqarni@gmail.com';
+    }
+
+    // الخطة والميزانية: الكل يقرا، وصاحبة الرحلة بس تكتب
+    match /trip/{docId} {
+      allow read: if request.auth != null;
+      allow write: if isOwner();
+    }
+
+    // كل عضوة تكتب في سجلها هي بس، وصاحبة الرحلة تقدر تعدّل الكل
+    match /members/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && (request.auth.uid == uid || isOwner());
+    }
+  }
+}
