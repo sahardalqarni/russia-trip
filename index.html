@@ -1595,20 +1595,20 @@ function tipList(){
 }
 function tipInner(t){
   if (t.k === 'live') return `<div class="tb-head"><span class="tb-ic">${ic('plane')}</span><span>عن رحلتك</span></div><p class="tb-text tb-live">${t.html}</p>`;
-  if (t.k === 'phrase') return `<div class="tb-head"><span class="tb-ic">${ic('chat')}</span><span>قولي «${esc(t.ar)}» بالإيطالي</span></div>
+  if (t.k === 'phrase') return `<div class="tb-head"><span class="tb-ic">${ic('chat')}</span><span>«${esc(t.ar)}» بالروسي</span></div>
     <p class="tb-phrase"><b dir="ltr" lang="ru">${esc(t.it)}</b><span>تنطق: ${esc(t.say)}</span></p>`;
   const label = t.k === 'quote' ? 'عبارة سفر' : t.k === 'fact' ? (t.city ? `تعرفين؟ عن ${esc(t.city)}` : 'تعرفين؟') : (t.city ? `نصيحة من ${esc(t.city)}` : 'نصيحة سفر');
   const icn = t.k === 'quote' ? 'sparkle' : t.k === 'fact' ? 'compass' : (t.icon || 'compass');
   return `<div class="tb-head"><span class="tb-ic">${ic(icn)}</span><span>${label}</span></div><p class="tb-text${t.k === 'quote' ? ' tb-quote' : ''}">${esc(t.text)}</p>`;
 }
-/* the piazza pigeon stands on the card and says what's written in it */
+/* the pigeon stands on the card and says what's written in it */
 function birdHTML(){
   const w = scState().season === 'winter';
   return `<svg class="tip-bird" data-act="tipNext" viewBox="0 0 86 72" aria-hidden="true"><g class="tb-hop">
     <path d="M36 70v-12M47 70v-12M31 70h10M42 70h10" stroke="#C5623C" fill="none"/>
     <path d="M4 48c14 3 13-16 28-23C33 12 37 3 48 2c12 0 17 10 13 21 8 18-2 37-23 37C24 60 13 56 4 48z" fill="#AEB9C8"/>
     <path d="M16 46c8-15 25-18 33-10-4 13-18 18-33 10z" fill="#8794AA"/><path d="M24 47c6-2 11-5 14-9" fill="none"/>
-    ${w ? '<path d="M33 22c9 6 20 6 28 1l2 8c-10 6-22 5-32-1zM36 30l-7 15 9 3 5-15z" fill="#B5482C"/>' : '<path d="M47 27l9 5 9-5v12l-9-5-9 5z" fill="#4E8A5A"/>'}
+    ${w ? '<path d="M33 22c9 6 20 6 28 1l2 8c-10 6-22 5-32-1zM36 30l-7 15 9 3 5-15z" fill="#B5482C"/>' : '<path d="M47 27l9 5 9-5v12l-9-5-9 5z" fill="#1C57A5"/>'}
     <g class="tb-head2"><path class="beak-up" d="M60 11l13 4-13 2z" fill="#E8B84A"/><path class="beak-dn" d="M60 17l10 0-10 4z" fill="#D99A2E"/><circle cx="52" cy="13" r="2.6" fill="#3B3129" stroke="none"/><path d="M45 20c3 2 5 2 7 1" fill="none" stroke="#E4899B"/></g>
   </g></svg>`;
 }
