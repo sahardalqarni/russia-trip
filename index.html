@@ -685,7 +685,7 @@ body{position:relative;z-index:0}
 @keyframes shake{20%{transform:rotate(-14deg) scale(1.15)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
 @media (min-width:900px){.app{max-width:520px}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* ===== living Italian scene behind every page (season + live weather + time of day) ===== */
+/* ===== living winter scene behind every page (season + live weather + time of day) ===== */
 html,body{background:var(--sc-ground,var(--bg))}
 .tix .pass{box-shadow:none}
 :root[data-pattern=on] body::before{content:none}
@@ -1337,12 +1337,12 @@ function headBar(){
   </header>`;
 }
 const romeDay = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(t));
-/* the city whose dates include today (Italy time); null before or after the trip */
+/* the city whose dates include today (Moscow time); null before or after the trip */
 function todayCity(){ const d = romeDay(); return plan.cities.filter(c => tripDays(c).includes(d)).pop() || null; }
 /* where the group is: the owner's manual pick wins, otherwise the dates decide */
 function hereCity(){ return plan.cities.find(x => x.id === plan.currentCity) || todayCity(); }
 const isHere = c => { const h = hereCity(); return !!h && !!c && h.id === c.id; };
-/* on a flight day the home hero becomes that ticket (Saudi date for the way out, Italy date for the way back) */
+/* on a flight day the home hero becomes that ticket (Saudi date for the way out, Moscow date for the way back) */
 function flightToday(){
   const sa = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
   return FLIGHTS.find(f => !f.pending && (f.date === sa || f.date === romeDay())) || null;
@@ -1434,7 +1434,7 @@ function viewHome(){
 }
 /* ---------- prayer times (Aladhan, Umm al-Qura method) and qibla ----------
    Times are cached per city and day on the phone, and the whole trip month is prefetched,
-   so they still show with no signal in Italy. Only city coordinates are sent. */
+   so they still show with no signal in Russia. Only city coordinates are sent. */
 const PRAYERS = [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
 const KAABA = [21.4225, 39.8262];
 let prayCity = null, prayData = {}, prayLoading = {};
@@ -1820,7 +1820,7 @@ function showNotify(st){
     <div class="nt-bell" aria-hidden="true">${ic('bell')}</div>
     <h2 id="ntTitle">${name}، فعّلي الإشعارات 🔔</h2>
     <p>${body}</p>
-    <div class="nt-flags" aria-hidden="true">🇸🇦 ✈️ 🇮🇹</div>
+    <div class="nt-flags" aria-hidden="true">🇸🇦 ✈️ 🇷🇺</div>
     <div class="nt-acts">
       ${st === 'install' ? `<button class="btn primary" id="ntLater">تمام، فهمت</button>` : `<button class="btn primary" id="ntOn">فعّليها ✨</button><button class="nt-later" id="ntLater">بعدين</button>`}
     </div>
@@ -1835,7 +1835,7 @@ function showNotify(st){
     if (perm !== 'granted') { toast('ما انفعّلت، تقدرين تفعّلينها بعدين من إعدادات الجوال'); return; }
     ntRefresh();
     burst(window.COUNTRY.fx && window.COUNTRY.fx.done);
-    try { const reg = await navigator.serviceWorker.ready; reg.showNotification(`تمام يا ${picked}! 🇮🇹`, {body: 'انفعّلت الإشعارات. أول شي حماسي بيوصلك قريب… Andiamo ✈️', icon: 'icons/icon-192.png', lang: 'ar', dir: 'rtl'}); } catch(_) { toast('انفعّلت الإشعارات 🔔'); }
+    try { const reg = await navigator.serviceWorker.ready; reg.showNotification(`تمام يا ${picked}! 🇷🇺`, {body: 'انفعّلت الإشعارات. أول شي حماسي بيوصلك قريب… Поехали ✈️', icon: 'icons/icon-192.png', lang: 'ar', dir: 'rtl'}); } catch(_) { toast('انفعّلت الإشعارات 🔔'); }
   });
 }
 function fxOpen(on){
@@ -1885,7 +1885,7 @@ function viewMine(){
         <div class="mine-stats"><span>دفعتِ <b class="num">${fmt0(paid)}</b></span><span>${done ? 'كمّلتي 🎉' : `باقي <b class="num">${fmt0(Math.max(0, left))}</b>`}</span></div>
       </div>
     </div>
-    ${done ? `<p class="done-line">${ic('check')} كمّلتي مساهمتك، تستاهلين بيتزا 🍕</p>` : ''}
+    ${done ? `<p class="done-line">${ic('check')} كمّلتي مساهمتك، تستاهلين شاي روسي ☕</p>` : ''}
     <div class="form" style="margin-top:14px">
       <span class="muted">كم دفعتِ لحد الحين؟</span>
       <div class="row"><input class="in num" type="number" inputmode="decimal" min="0" step="0.01" id="contrib" value="${paid}" aria-label="مبلغ مساهمتي" ${me ? '' : 'disabled'}><button class="btn primary" data-act="saveContrib" ${me ? '' : 'disabled'}>حفظ</button></div>
@@ -1901,7 +1901,7 @@ function viewMine(){
         <select class="sel" name="cat">${CATS.map(c => `<option>${c}</option>`).join('')}</select>
         <select class="sel" name="city">${plan.cities.map(c => `<option ${todayCity() && todayCity().id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
       </div>
-      <input class="in" name="note" placeholder="ملاحظة، مثلاً: عشاء بيتزا">
+      <input class="in" name="note" placeholder="ملاحظة، مثلاً: عشاء في أربات">
       <button class="btn ink" type="submit" ${me ? '' : 'disabled'}>أضيفي المصروف</button>
     </form>
   </section>
@@ -2184,10 +2184,10 @@ function scLines(){
   const st = scState(), w = st.city && cityWx[geoKey(st.city)], out = [], left = Math.floor((TAKEOFF - Date.now()) / 864e5);
   const count = left > 0 ? `باقي <b class="num">${left}</b> يوم ونطير! ✈️` : '';
   const wl = w ? `${esc(st.city.name)} الحين <b class="num">${Math.round(w.now.t)}°</b>، ${wxInfo(w.now.code)[1]}` : '';
-  const k = calc(), tot = Number(budget.total || 0), cash = tot > 0 ? `انجمع <b class="num">${Math.min(100, Math.round(k.pool / tot * 100))}٪</b> من فلوس الرحلة 💶` : '';
+  const k = calc(), tot = Number(budget.total || 0), cash = tot > 0 ? `انجمع <b class="num">${Math.min(100, Math.round(k.pool / tot * 100))}٪</b> من فلوس الرحلة 💵` : '';
   const it = bagItems(), bag = it.length ? `شنطتك جاهزة <b class="num">${Math.round(it.filter(i => i.done).length / it.length * 100)}٪</b> 🧳` : '';
   (tab === 'money' ? [cash, count, wl] : tab === 'tools' ? [bag, wl, count] : tab === 'route' ? [wl, count, bag] : [count, wl, cash, bag]).forEach(x => x && out.push(x));
-  return out.length ? out : ['Ciao! 🇮🇹'];
+  return out.length ? out : ['Привет! 🇷🇺'];
 }
 /* the gap between the header and the content, where the drawing shows through */
 const scGap = () => '<div class="scene-gap"></div>';
@@ -2211,7 +2211,7 @@ function sceneSync(){
     const k = t.dataset.sc, cls = k === 'car' ? 'go' : 'hop';
     t.classList.remove(cls); void t.getBoundingClientRect(); t.classList.add(cls);
     if (k === 'sun') burst(document.documentElement.dataset.sky === 'night' ? ['🌙','✨','🌟'] : ['☀️','🍋','🌻']);
-    if (k === 'plane') burst(['✈️','☁️','🇮🇹']);
+    if (k === 'plane') burst(['✈️','☁️','🇷🇺']);
   });
   setInterval(sceneSync, 60000);
 })();
