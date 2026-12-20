@@ -1740,42 +1740,40 @@ function viewBudget(){
       ${isOwner ? `<input class="in num" style="width:120px;height:44px;text-align:center" type="number" inputmode="decimal" min="0" step="1" value="${Number(cashOf()[k] || 0)}" data-field="cash" data-cur="${k}" aria-label="الكاش بال${name}">` : `<strong class="num">${fmt(cashOf()[k])} ${sym}</strong>`}
     </div>`).join('')}
     <div class="mini" style="margin-top:12px"><span>مجموع الكاش بالريال</span><b class="num">${fmt0(cashSar())} ريال</b></div>
-    <p class="hint" style="margin:8px 0 0">الروبل محسوب على أساس 1 ريال = ${rubPerSar()} روبل، والدولار بـ ${usdRate()} ريال. السعر يتغيّر من محوّل العملة.</p>
+    <p class="hint" style="margin:8px 0 0">الروبل محسوب على أساس 1 ريال = ${rubPerSar()} روبل، والدولار بـ ${usdRate()} ريال. </p>
   </section>`;
 }
 
 /* ---------- currency converter (SAR, RUB, USD) ----------
    A floating ₽ button on every page opens a bottom sheet. Tap a currency to change it; ⇄ swaps the two.
    It lives outside #app, so re-renders never reset what you typed. Rate is saved on this device. */
-/* the rate the travelers actually exchanged at: 1 riyal = 21.28 rubles. The app uses it everywhere unless
-   someone types another rate in the converter (that stays on that phone only) */
+/* the rate the travelers actually exchanged at (the cash is already in hand): 1 riyal = 21.28 rubles.
+   Fixed on purpose: the converter shows it but cannot change it */
 const TRIP_RUB_PER_SAR = 21.28;
 const FX_KEY = 'russiaTripRubPerSar';
 const FX_LIVE = 'russiaTripFxLive', FX_MANUAL = 'russiaTripRubManual', FX_AMT = 'russiaTripFxAmt';
 const lsGet = k => { try { return localStorage.getItem(k); } catch(_) { return null; } };
 const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(_) {} };
 const fxLive = () => { try { const o = JSON.parse(lsGet(FX_LIVE) || 'null'); return o && o.rate > 0 ? o : null; } catch(_) { return null; } };
-const fxManual = () => lsGet(FX_MANUAL) === '1';
 /* rubles per riyal in use: a rate typed in the converter on this phone, otherwise the exchange rate above */
-const rubPerSar = () => { const m = Number(lsGet(FX_KEY)); return fxManual() && m > 0 ? m : TRIP_RUB_PER_SAR; };
+const rubPerSar = () => TRIP_RUB_PER_SAR;
 /* riyals per ruble, for the sums */
 const fxRate = () => 1 / rubPerSar();
 async function loadFxRate(){
   try {
     const r = await fetch('https://open.er-api.com/v6/latest/RUB'); const d = await r.json();
     const rate = d && d.rates && Number(d.rates.SAR), usd = d && d.rates && Number(d.rates.USD);
-    if (rate > 0) { lsSet(FX_LIVE, JSON.stringify({rate: Math.round(rate * 100000) / 100000, usd: usd > 0 ? Math.round(rate / usd * 10000) / 10000 : 3.75, at: Date.now()})); if ($('#fxRate')) updateFx(); }
+    if (rate > 0) { lsSet(FX_LIVE, JSON.stringify({rate: Math.round(rate * 100000) / 100000, usd: usd > 0 ? Math.round(rate / usd * 10000) / 10000 : 3.75, at: Date.now()})); if ($('#fxSheet')) updateFx(); }
   } catch (e) { /* offline: keep the last rate */ }
 }
 function fxSource(){
-  if (fxManual()) return `سعر غيّرتيه على هالجوال <button type="button" class="link-btn" id="fxAuto">رجّعي سعر الصرافة (${TRIP_RUB_PER_SAR})</button>`;
-  return 'هذا سعر الصرافة اللي صرفتوا فيه';
+  return 'سعر ثابت: هذا السعر اللي صرفتوا فيه';
 }
 const FX_UNITS = {rub: {name: 'روبل', sym: '₽', quick: [500, 1000, 2000, 5000, 10000]}, sar: {name: 'ريال', sym: 'ر.س', quick: [50, 100, 200, 500, 1000]}, usd: {name: 'دولار', sym: '$', quick: [10, 20, 50, 100, 500]}};
 const FX_ORDER = ['rub', 'usd', 'sar'], FX_PAIR = 'russiaTripFxPair';
-/* the US dollar is pegged to the riyal at 3.75; today's live figure is used when there is one */
-const usdRate = () => { const l = fxLive(); return l && l.usd > 0 ? l.usd : 3.75; };
-const sarPer = c => { if (c === 'sar') return 1; if (c === 'usd') return usdRate(); const r = fxParse(($('#fxRate') || {}).value); return r > 0 ? 1 / r : fxRate(); };
+/* the US dollar is pegged to the riyal at 3.75 */
+const usdRate = () => 3.75;
+const sarPer = c => { if (c === 'sar') return 1; if (c === 'usd') return usdRate(); return fxRate(); };
 let fxFrom = (() => { const v = String(lsGet(FX_PAIR) || '').split('>')[0]; return FX_ORDER.includes(v) ? v : 'rub'; })();
 const fxNum = n => n.toLocaleString('en-US', {maximumFractionDigits: 2});
 function buildFx(){
@@ -1789,16 +1787,14 @@ function buildFx(){
     <input class="in fx-amt" id="fxAmt" type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" min="0" step="0.01" value="100" data-fx="amt" aria-label="المبلغ">
     <div class="chips fx-quick" id="fxQuick" role="group" aria-label="مبالغ سريعة"></div>
     <div class="fx-res" id="fxOut" aria-live="polite"></div>
-    <div class="row fx-rate"><span class="muted">1 ريال =</span><input class="in" id="fxRate" type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" min="0" step="0.01" data-fx="rate" aria-label="كم روبل في الريال"><span class="muted">روبل</span></div>
+    <div class="row fx-rate"><span class="muted">1 ريال =</span><b class="num" id="fxRate">${TRIP_RUB_PER_SAR}</b><span class="muted">روبل</span></div>
     <p class="hint" id="fxUsd" style="text-align:center;margin:4px 0 0"></p>
     <p class="hint" id="fxSrc" style="text-align:center;margin:6px 0 0"></p>
   </div>`);
-  $('#fxRate').value = rubPerSar();
   const lastAmt = lsGet(FX_AMT); if (lastAmt) $('#fxAmt').value = lastAmt;
-  $('#fxSheet').addEventListener('click', e => { if (e.target.id === 'fxAuto') { lsSet(FX_MANUAL, null); $('#fxRate').value = rubPerSar(); updateFx(); } });
   /* phones open the keyboard for any focused field, so the fields stay read-only until the finger
      actually lands on one; opening the sheet or tapping a quick amount can never raise the keyboard */
-  ['#fxAmt', '#fxRate'].forEach(sel => {
+  ['#fxAmt'].forEach(sel => {
     const el = $(sel);
     el.readOnly = true;
     const unlock = () => { el.readOnly = false; };
@@ -1884,7 +1880,7 @@ const fxParse = v => Number(String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤
 function updateFx(){
   if ($('#fxSrc')) $('#fxSrc').innerHTML = fxSource();
   const amt = fxParse(($('#fxAmt') || {}).value);
-  const rate = fxParse(($('#fxRate') || {}).value);
+  const rate = rubPerSar();
   const F = FX_UNITS[fxFrom];
   document.querySelectorAll('#fxPick [data-cur]').forEach(b => { const on = b.dataset.cur === fxFrom; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   $('#fxAmt').setAttribute('aria-label', 'المبلغ بال' + F.name);
@@ -1898,7 +1894,6 @@ document.addEventListener('input', e => {
   if (e.target.dataset && 'expCur' in e.target.dataset) { const amt = (document.querySelector('#expForm [name=amount]') || {}).value; expCur = e.target.value; render(); const a2 = document.querySelector('#expForm [name=amount]'); if (a2 && amt) a2.value = amt; return; }
   const f = e.target.dataset && e.target.dataset.fx;
   if (!f) return;
-  if (f === 'rate') { const r = fxParse(e.target.value); if (r > 0) { lsSet(FX_KEY, String(r)); lsSet(FX_MANUAL, '1'); } }
   if (f === 'amt') lsSet(FX_AMT, e.target.value);
   updateFx();
 });
