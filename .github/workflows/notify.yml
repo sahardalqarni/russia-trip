@@ -9,6 +9,10 @@ on:
         description: 'Send a test notification now'
         type: boolean
         default: true
+      date:
+        description: 'Send the message of this date now (YYYY-MM-DD), instead of a test'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -25,7 +29,7 @@ jobs:
       - name: Send
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
-        run: node notify/send.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.test) && '--test' || '' }} | tee notify/last-run.txt
+        run: node notify/send.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.date != '') && format('--date {0}', inputs.date) || ((github.event_name == 'workflow_dispatch' && inputs.test) && '--test' || '') }} | tee notify/last-run.txt
       # GitHub pauses scheduled jobs after 60 quiet days; a tiny log commit on send days keeps this one alive
       - name: Keep the schedule alive
         run: |
