@@ -1481,7 +1481,12 @@ function viewHome(){
 const PRAYERS = [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
 const KAABA = [21.4225, 39.8262];
 let prayCity = null, prayData = {}, prayLoading = {};
-const prayKey = (cid, d) => `russiaTripPray:${cid}:${d}`;
+const prayKey = (cid, d) => `russiaTripPray2:${cid}:${d}`;
+/* Murmansk (69°N) is in polar night in late December: the sun never rises, so a normal calculation puts
+   Maghrib at noon. Above POLAR_LAT the times are worked out for the nearest latitude where the sun still
+   rises and sets (the "nearest place" rule), at the city's own longitude */
+const POLAR_LAT = 65;
+const prayLat = g => Math.min(g[0], POLAR_LAT);
 function prayCityObj(){ return plan.cities.find(c => c.id === prayCity) || hereCity() || plan.cities[0]; }
 function prayGet(cid, d){
   if (prayData[cid + d]) return prayData[cid + d];
@@ -1495,7 +1500,7 @@ async function loadPrayer(c){
   prayLoading[c.id + d] = true;
   try {
     const [y, m, dd] = d.split('-');
-    const r = await fetch(`https://api.aladhan.com/v1/timings/${dd}-${m}-${y}?latitude=${g[0]}&longitude=${g[1]}&method=4&latitudeAdjustmentMethod=3`);
+    const r = await fetch(`https://api.aladhan.com/v1/timings/${dd}-${m}-${y}?latitude=${prayLat(g)}&longitude=${g[1]}&method=4&latitudeAdjustmentMethod=3`);
     const j = await r.json();
     if (j && j.data) { praySet(c.id, d, {t: j.data.timings, h: j.data.date.hijri}); if (picked && tab === 'home') render(); }
   } catch (e) {} finally { prayLoading[c.id + d] = false; }
@@ -1507,7 +1512,7 @@ async function prefetchTripPrayers(){
     for (const ym of [...new Set(days.map(d => d.slice(0, 7)))]) {
       const [y, m] = ym.split('-');
       try {
-        const r = await fetch(`https://api.aladhan.com/v1/calendar/${y}/${Number(m)}?latitude=${g[0]}&longitude=${g[1]}&method=4&latitudeAdjustmentMethod=3`);
+        const r = await fetch(`https://api.aladhan.com/v1/calendar/${y}/${Number(m)}?latitude=${prayLat(g)}&longitude=${g[1]}&method=4&latitudeAdjustmentMethod=3`);
         const j = await r.json();
         (j.data || []).forEach(x => { const [dd, mm, yy] = x.date.gregorian.date.split('-'); praySet(c.id, `${yy}-${mm}-${dd}`, {t: x.timings, h: x.date.hijri}); });
       } catch (e) {}
@@ -1574,6 +1579,7 @@ function prayerCard(){
     <div class="pray-row">${PRAYERS.map(([k, ar]) => `<div class="${nx && nx.k === k ? 'on' : ''}"><small>${ar}</small><b class="num">${p ? ampm(p.t[k]) : '--'}</b></div>`).join('')}</div>
     <div class="chips pray-cities" role="group" aria-label="المدينة">${plan.cities.filter(x => geoKey(x)).map(x => `<button class="chip" aria-pressed="${x.id === c.id}" data-act="prayCity" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>
     <button class="q-toggle" data-act="qibla" aria-expanded="${qiblaOpen}">${ic('compass')}<span class="grow">اتجاه القبلة من ${esc(c.name)}</span><span class="pl-chev" aria-hidden="true"></span></button>
+    ${(CITY_GEO[geoKey(c)] || [0])[0] > POLAR_LAT ? `<p class="hint" style="margin:10px 0 0">${esc(c.name)} الحين في الليل القطبي والشمس ما تطلع، فالأوقات محسوبة حسب أقرب مكان تشرق وتغرب فيه الشمس (خط عرض ${POLAR_LAT}°). الأحوط تتأكدون من المسجد هناك.</p>` : ''}
     ${qiblaOpen ? qiblaCard() : ''}
   </section>`;
 }
